@@ -17,9 +17,13 @@ export const CONTACTO_CONFIG = {
 export const DESCARGO_RESPONSABILIDAD =
   'Herramienta de apoyo para digitación y revisión. Verifica siempre los datos contra el documento original antes de presentar declaraciones fiscales.';
 
-export function obtenerUrlWhatsAppMovil(): string {
-  const texto = encodeURIComponent(CONTACTO_CONFIG.mensajePrellenado);
+export function obtenerUrlWhatsAppConMensaje(mensaje: string): string {
+  const texto = encodeURIComponent(mensaje);
   return `https://wa.me/${CONTACTO_CONFIG.whatsappNumero}?text=${texto}`;
+}
+
+export function obtenerUrlWhatsAppMovil(): string {
+  return obtenerUrlWhatsAppConMensaje(CONTACTO_CONFIG.mensajePrellenado);
 }
 
 export function obtenerUrlWhatsAppWeb(): string {

@@ -22,7 +22,11 @@ export type EventoTelemetria =
     }
   | {
       nombre: 'contacto_clic';
-      params: { canal: 'whatsapp_movil' | 'whatsapp_web' | 'qr_modal' };
+      params: { canal: 'whatsapp_movil' | 'whatsapp_web' | 'qr_modal' | 'feedback_whatsapp' };
+    }
+  | {
+      nombre: 'feedback_usuario';
+      params: { voto: 'si' | 'casi' | 'no' };
     };
 
 declare global {
@@ -79,7 +83,10 @@ export const analytics = {
   cuotaGratisAlcanzada() {
     trackEvent({ nombre: 'cuota_gratis_alcanzada' });
   },
-  contactoClic(canal: 'whatsapp_movil' | 'whatsapp_web' | 'qr_modal') {
+  contactoClic(canal: 'whatsapp_movil' | 'whatsapp_web' | 'qr_modal' | 'feedback_whatsapp') {
     trackEvent({ nombre: 'contacto_clic', params: { canal } });
+  },
+  feedbackUsuario(voto: 'si' | 'casi' | 'no') {
+    trackEvent({ nombre: 'feedback_usuario', params: { voto } });
   },
 };

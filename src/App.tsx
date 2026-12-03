@@ -29,6 +29,7 @@ import { ZonaCarga } from './components/ZonaCarga';
 import { TablaFacturas } from './components/TablaFacturas';
 import { VisorDocumento } from './components/VisorDocumento';
 import { BarraResumenExport } from './components/BarraResumenExport';
+import { TarjetaFeedback } from './components/TarjetaFeedback';
 import { ContactoDespacho } from './components/ContactoDespacho';
 
 export default function App() {
@@ -39,6 +40,7 @@ export default function App() {
   const [procesando, setProcesando] = useState(false);
   const [cuota, setCuota] = useState(() => obtenerEstadoCuota());
   const [mensajeGlobal, setMensajeGlobal] = useState<string | null>(null);
+  const [mostrarFeedback, setMostrarFeedback] = useState(false);
 
   const perfilActual = useMemo(
     () => obtenerPerfilFiscal(perfilCodigo),
@@ -289,6 +291,7 @@ export default function App() {
   const handleDescargarExcel = () => {
     descargarExcelFacturas(facturas, perfilCodigo);
     analytics.excelDescargado(facturas.length);
+    setMostrarFeedback(true);
   };
 
   return (
@@ -426,6 +429,12 @@ export default function App() {
         <BarraResumenExport
           facturas={facturas}
           onDescargarExcel={handleDescargarExcel}
+        />
+
+        {/* Encuesta rápida de 1 clic después de descargar el Excel */}
+        <TarjetaFeedback
+          visible={mostrarFeedback}
+          onCerrar={() => setMostrarFeedback(false)}
         />
       </main>
 
