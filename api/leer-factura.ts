@@ -203,9 +203,41 @@ function normalizeExtraction(raw: Record<string, unknown>) {
   };
 }
 
+function isValidClientPin(pin: unknown): boolean {
+  if (typeof pin !== 'string') return false;
+  const cleanPin = pin.trim();
+  if (!cleanPin) return false;
+
+  const rawPins = process.env.CLIENT_PINS || '';
+  if (!rawPins.trim()) return false;
+
+  const validPins = rawPins
+    .split(',')
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  return validPins.includes(cleanPin);
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido. Usa POST.' });
+  }
+
+  const body = (req.body ?? {}) as {
+    action?: unknown;
+    accessPin?: unknown;
+    fileBase64?: unknown;
+    mimeType?: unknown;
+    perfilFiscal?: unknown;
+  };
+
+  if (body.action === 'verify-pin') {
+    const valid = isValidClientPin(body.accessPin);
+    return res.status(valid ? 200 : 401).json({
+      valid,
+      error: valid ? undefined : 'Código de despacho inválido o inactivo.',
+    });
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -216,22 +248,30 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     });
   }
 
-  const ip = getClientIp(req);
-  const rate = checkRateLimit(ip);
-  res.setHeader('X-RateLimit-Remaining', String(rate.remaining));
-  if (!rate.allowed) {
-    return res.status(429).json({
-      code: 'DAILY_LIMIT',
-      error:
-        'Has alcanzado el límite diario gratuito de 5 facturas desde esta conexión. Intenta nuevamente mañana.',
+  const hasPin = typeof body.accessPin === 'string' && body.accessPin.trim().length > 0;
+  const hasValidPin = hasPin && isValidClientPin(body.accessPin);
+
+  if (hasPin && !hasValidPin) {
+    return res.status(401).json({
+      code: 'INVALID_PIN',
+      error: 'El código de despacho ingresado no es válido o fue desactivado.',
     });
   }
 
-  const body = req.body as {
-    fileBase64?: unknown;
-    mimeType?: unknown;
-    perfilFiscal?: unknown;
-  };
+  const ip = getClientIp(req);
+  if (!hasValidPin) {
+    const rate = checkRateLimit(ip);
+    res.setHeader('X-RateLimit-Remaining', String(rate.remaining));
+    if (!rate.allowed) {
+      return res.status(429).json({
+        code: 'DAILY_LIMIT',
+        error:
+          'Has alcanzado el límite diario gratuito de 5 facturas desde esta conexión. Intenta nuevamente mañana.',
+      });
+    }
+  } else {
+    res.setHeader('X-RateLimit-Remaining', 'unlimited');
+  }
 
   if (!body || typeof body.fileBase64 !== 'string' || typeof body.mimeType !== 'string') {
     return res.status(400).json({
@@ -358,7 +398,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const outputText = interaction.output_text;
     if (!outputText) {
-      refundRateLimit(ip);
+      if (!hasValidPin) refundRateLimit(ip);
       return res.status(502).json({
         error: 'El modelo no devolvió contenido legible para esta factura. Intenta con una foto más nítida.',
       });
@@ -368,7 +408,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       parsed = JSON.parse(outputText) as Record<string, unknown>;
     } catch {
-      refundRateLimit(ip);
+      if (!hasValidPin) refundRateLimit(ip);
       return res.status(502).json({
         error: 'La respuesta del extractor no tuvo formato JSON válido. Intenta de nuevo.',
       });
@@ -377,7 +417,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const factura = normalizeExtraction(parsed);
     return res.status(200).json({ factura });
   } catch (err: unknown) {
-    refundRateLimit(ip);
+    if (!hasValidPin) refundRateLimit(ip);
     console.error('[api/leer-factura] Error llamando a Gemini:', err);
     const message = err instanceof Error ? err.message : '';
     if (message.includes('API key') || message.includes('401') || message.includes('403')) {

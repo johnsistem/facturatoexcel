@@ -2,8 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   FileSpreadsheet,
   Globe2,
+  KeyRound,
   ShieldCheck,
   Trash2,
+  X,
 } from 'lucide-react';
 import type {
   CodigoPerfilFiscal,
@@ -20,7 +22,9 @@ import { prepararArchivoParaApi, validarArchivoEntrada } from './lib/comprimirIm
 import {
   LIMITE_DIARIO_GRATIS,
   consumirCuota,
+  guardarPinDespacho,
   obtenerEstadoCuota,
+  obtenerPinDespacho,
 } from './lib/cuotaDiaria';
 import { descargarExcelFacturas } from './lib/exportarExcel';
 import { generarFacturasDemo } from './lib/datosDemo';
@@ -39,8 +43,15 @@ export default function App() {
   const [cola, setCola] = useState<ItemColaCarga[]>([]);
   const [procesando, setProcesando] = useState(false);
   const [cuota, setCuota] = useState(() => obtenerEstadoCuota());
+  const [accessPin, setAccessPin] = useState(() => obtenerPinDespacho());
+  const [mostrarModalPin, setMostrarModalPin] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinError, setPinError] = useState<string | null>(null);
+  const [verificandoPin, setVerificandoPin] = useState(false);
   const [mensajeGlobal, setMensajeGlobal] = useState<string | null>(null);
   const [mostrarFeedback, setMostrarFeedback] = useState(false);
+
+  const tieneAccesoDespacho = accessPin.trim().length > 0;
 
   const perfilActual = useMemo(
     () => obtenerPerfilFiscal(perfilCodigo),
@@ -83,7 +94,7 @@ export default function App() {
     const estadoCuota = obtenerEstadoCuota();
     setCuota(estadoCuota);
 
-    if (estadoCuota.restantes <= 0) {
+    if (!tieneAccesoDespacho && estadoCuota.restantes <= 0) {
       analytics.cuotaGratisAlcanzada();
       setMensajeGlobal(
         'Has alcanzado el límite de 5 facturas gratis por hoy. Vuelve mañana o contáctanos por WhatsApp para un plan de despacho.'
@@ -91,8 +102,10 @@ export default function App() {
       return;
     }
 
-    const permitidosPorCuota = archivos.slice(0, estadoCuota.restantes);
-    if (archivos.length > estadoCuota.restantes) {
+    const permitidosPorCuota = tieneAccesoDespacho
+      ? archivos
+      : archivos.slice(0, estadoCuota.restantes);
+    if (!tieneAccesoDespacho && archivos.length > estadoCuota.restantes) {
       setMensajeGlobal(
         `Solo se procesarán ${estadoCuota.restantes} factura(s) porque es tu cuota disponible restante de hoy.`
       );
@@ -155,6 +168,7 @@ export default function App() {
               fileBase64: preparado.base64,
               mimeType: preparado.mimeType,
               perfilFiscal: perfilCodigo,
+              ...(tieneAccesoDespacho ? { accessPin } : {}),
             }),
           });
 
@@ -210,10 +224,12 @@ export default function App() {
 
         analytics.facturaProcesada(validacion.estado === 'OK' ? 'ok' : 'revisar');
 
-        const cuotaActualizada = consumirCuota(1);
-        setCuota(cuotaActualizada);
-        if (cuotaActualizada.restantes === 0) {
-          analytics.cuotaGratisAlcanzada();
+        if (!tieneAccesoDespacho) {
+          const cuotaActualizada = consumirCuota(1);
+          setCuota(cuotaActualizada);
+          if (cuotaActualizada.restantes === 0) {
+            analytics.cuotaGratisAlcanzada();
+          }
         }
 
         actualizarItemCola(itemCola.id, { estado: 'completado', progreso: 100 });
@@ -294,6 +310,47 @@ export default function App() {
     setMostrarFeedback(true);
   };
 
+  const handleVerificarPin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const limpio = pinInput.trim();
+    if (!limpio) {
+      setPinError('Ingresa tu código de despacho.');
+      return;
+    }
+    setVerificandoPin(true);
+    setPinError(null);
+    try {
+      const resp = await fetch('/api/leer-factura', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify-pin', accessPin: limpio }),
+      });
+      const data = (await resp.json().catch(() => ({}))) as {
+        valid?: boolean;
+        error?: string;
+      };
+      if (!resp.ok || !data.valid) {
+        setPinError(data.error || 'Código de despacho inválido o inactivo.');
+        return;
+      }
+      guardarPinDespacho(limpio);
+      setAccessPin(limpio);
+      setPinInput('');
+      setMostrarModalPin(false);
+      setMensajeGlobal(null);
+    } catch {
+      setPinError('No pudimos verificar el código en este momento.');
+    } finally {
+      setVerificandoPin(false);
+    }
+  };
+
+  const handleSalirPin = () => {
+    guardarPinDespacho('');
+    setAccessPin('');
+    setMostrarModalPin(false);
+  };
+
   return (
     <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
       {/* Header sobrio para contadores */}
@@ -304,10 +361,15 @@ export default function App() {
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <div>
-              <h1 className="text-sm font-bold tracking-tight text-slate-100 sm:text-base">
-                Facturas a Excel{' '}
-                <span className="font-normal text-emerald-400">· Multi-País LatAm</span>
-              </h1>
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-sm font-bold tracking-tight text-slate-100 sm:text-base">
+                  Facturas a Excel{' '}
+                  <span className="font-normal text-emerald-400">· Multi-País LatAm</span>
+                </h1>
+                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                  Acceso Anticipado
+                </span>
+              </div>
               <p className="text-[11px] text-slate-400">
                 Extracción IA + Validación matemática determinista · Sin almacenamiento propio
               </p>
@@ -333,17 +395,47 @@ export default function App() {
               </select>
             </label>
 
-            {/* Indicador de cuota gratis */}
-            <div
-              className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs"
-              title="Cuota gratuita diaria por sesión"
-            >
-              <ShieldCheck className="h-4 w-4 text-emerald-400" />
-              <span className="font-mono font-semibold text-slate-100">
-                {cuota.restantes}/{LIMITE_DIARIO_GRATIS}
-              </span>
-              <span className="text-slate-400">gratis hoy</span>
-            </div>
+            {/* Indicador de cuota o Plan Despacho */}
+            {tieneAccesoDespacho ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setPinError(null);
+                  setMostrarModalPin(true);
+                }}
+                className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                title="Plan Despacho activo (clic para gestionar código)"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
+                Plan Despacho ✓
+              </button>
+            ) : (
+              <>
+                <div
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs"
+                  title="Cuota gratuita diaria por sesión"
+                >
+                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
+                  <span className="font-mono font-semibold text-slate-100">
+                    {cuota.restantes}/{LIMITE_DIARIO_GRATIS}
+                  </span>
+                  <span className="text-slate-400">gratis hoy</span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPinError(null);
+                    setMostrarModalPin(true);
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300"
+                  title="¿Ya tienes código de despacho? Ingrésalo aquí"
+                >
+                  <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
+                  <span className="hidden sm:inline">Acceso despacho</span>
+                </button>
+              </>
+            )}
 
             {facturas.length > 0 && (
               <button
@@ -371,6 +463,7 @@ export default function App() {
         <ZonaCarga
           restantesHoy={cuota.restantes}
           limiteDiario={cuota.limite}
+          tieneAccesoDespacho={tieneAccesoDespacho}
           procesando={procesando}
           cola={cola}
           onArchivosSeleccionados={procesarArchivos}
@@ -440,6 +533,91 @@ export default function App() {
 
       {/* Banner discreto para despachos contables (WhatsApp móvil / WhatsApp Web + QR en PC) */}
       <ContactoDespacho />
+
+      {/* Modal de código de acceso para despachos */}
+      {mostrarModalPin && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setMostrarModalPin(false)}
+        >
+          <div
+            className="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 text-emerald-400" />
+                <h3 className="text-sm font-semibold text-slate-100">
+                  {tieneAccesoDespacho ? 'Plan Despacho Activo' : 'Acceso privado para despachos'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMostrarModalPin(false)}
+                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+                aria-label="Cerrar"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {tieneAccesoDespacho ? (
+              <div className="mt-3 space-y-4">
+                <p className="text-xs leading-relaxed text-slate-300">
+                  Tu código <span className="font-mono font-semibold text-emerald-300">{accessPin}</span> está activo. Puedes procesar facturas sin el límite diario gratuito.
+                </p>
+                <div className="flex justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={handleSalirPin}
+                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+                  >
+                    Cerrar sesión de código
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMostrarModalPin(false)}
+                    className="rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+                  >
+                    Listo
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleVerificarPin} className="mt-3 space-y-3">
+                <p className="text-xs leading-relaxed text-slate-400">
+                  Ingresa el código asignado a tu despacho contable para desbloquear el límite diario.
+                </p>
+                <input
+                  type="text"
+                  value={pinInput}
+                  onChange={(e) => setPinInput(e.target.value)}
+                  placeholder="Ej. LOPEZ2026"
+                  autoFocus
+                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                />
+                {pinError && <p className="text-xs text-rose-400">{pinError}</p>}
+                <div className="flex justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setMostrarModalPin(false)}
+                    className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={verificandoPin}
+                    className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                  >
+                    {verificandoPin ? 'Verificando...' : 'Activar acceso'}
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

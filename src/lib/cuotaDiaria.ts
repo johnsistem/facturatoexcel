@@ -1,6 +1,28 @@
 export const LIMITE_DIARIO_GRATIS = 5;
 
 const STORAGE_KEY = 'facturas_a_excel_cuota_v1';
+const PIN_STORAGE_KEY = 'facturas_a_excel_pin_v1';
+
+export function obtenerPinDespacho(): string {
+  try {
+    return window.localStorage.getItem(PIN_STORAGE_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function guardarPinDespacho(pin: string): void {
+  try {
+    const clean = pin.trim();
+    if (clean) {
+      window.localStorage.setItem(PIN_STORAGE_KEY, clean);
+    } else {
+      window.localStorage.removeItem(PIN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignorar si el navegador bloquea localStorage
+  }
+}
 
 interface EstadoCuota {
   fecha: string;

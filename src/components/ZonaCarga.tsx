@@ -6,13 +6,17 @@ import {
   CheckCircle2,
   AlertCircle,
   Loader2,
+  MessageCircle,
   Sparkles,
 } from 'lucide-react';
 import type { ItemColaCarga } from '../types/factura';
+import { obtenerUrlWhatsAppMovil } from '../config/contacto';
+import { analytics } from '../lib/analytics';
 
 interface ZonaCargaProps {
   restantesHoy: number;
   limiteDiario: number;
+  tieneAccesoDespacho: boolean;
   procesando: boolean;
   cola: ItemColaCarga[];
   onArchivosSeleccionados: (files: File[]) => void;
@@ -22,6 +26,7 @@ interface ZonaCargaProps {
 export function ZonaCarga({
   restantesHoy,
   limiteDiario,
+  tieneAccesoDespacho,
   procesando,
   cola,
   onArchivosSeleccionados,
@@ -31,7 +36,7 @@ export function ZonaCarga({
   const inputArchivosRef = useRef<HTMLInputElement>(null);
   const inputCamaraRef = useRef<HTMLInputElement>(null);
 
-  const sinCuota = restantesHoy <= 0;
+  const sinCuota = !tieneAccesoDespacho && restantesHoy <= 0;
 
   const manejarFiles = (fileList: FileList | null) => {
     if (!fileList || fileList.length === 0) return;
@@ -95,16 +100,31 @@ export function ZonaCarga({
           <div>
             <h2 className="text-base font-semibold text-slate-100">
               {sinCuota
-                ? 'Límite diario gratuito alcanzado (5/5 facturas)'
+                ? 'Has completado tus 5 facturas gratuitas de evaluación diaria'
                 : 'Arrastra tus facturas aquí o selecciónalas desde tu dispositivo'}
             </h2>
             <p className="mt-1 text-xs text-slate-400">
-              JPG, PNG, WebP o PDF · Máximo 4 MB por archivo · Hasta {Math.max(0, restantesHoy)} de{' '}
-              {limiteDiario} factura(s) gratis disponibles hoy
+              {sinCuota
+                ? '¿Necesitas procesar de 50 a 500 facturas al mes? Solicita acceso privado para tu despacho.'
+                : tieneAccesoDespacho
+                  ? 'JPG, PNG, WebP o PDF · Máximo 4 MB por archivo · Plan Despacho activo (sin límite diario)'
+                  : `JPG, PNG, WebP o PDF · Máximo 4 MB por archivo · Hasta ${Math.max(0, restantesHoy)} de ${limiteDiario} factura(s) de evaluación disponibles hoy`}
             </p>
           </div>
 
           <div className="mt-1 flex flex-wrap items-center justify-center gap-2.5">
+            {sinCuota && (
+              <a
+                href={obtenerUrlWhatsAppMovil()}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => analytics.contactoClic('whatsapp_movil')}
+                className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-emerald-500"
+              >
+                <MessageCircle className="h-4 w-4" />
+                Solicitar plan para despacho
+              </a>
+            )}
             <button
               type="button"
               disabled={sinCuota || procesando}
@@ -143,9 +163,9 @@ export function ZonaCarga({
       <div className="mt-3 flex items-start justify-center gap-2 text-center text-xs text-slate-400">
         <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
         <span className="max-w-3xl leading-relaxed">
-          No almacenamos tus archivos en servidores propios. La prueba gratuita procesa mediante la
-          API pública de Google Gemini (recomendado para pruebas); los planes privados usan API
-          empresarial sin entrenamiento.
+          No guardamos tus facturas en servidores propios. La evaluación gratuita (5/día) procesa
+          con la API estándar de Google; los planes para despachos operan con entorno privado y
+          confidencial.
         </span>
       </div>
 
