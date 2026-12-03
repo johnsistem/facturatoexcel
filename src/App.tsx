@@ -352,43 +352,43 @@ export default function App() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-950 text-slate-100">
-      {/* Header sobrio para contadores */}
-      <header className="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur">
+    <div className="flex min-h-screen flex-col bg-[#F8F7F4] text-zinc-900">
+      {/* Header limpio estilo Papel Contable / Swiss Ledger */}
+      <header className="sticky top-0 z-30 border-b border-[#E5E2DC] bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/30">
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#166534] text-white shadow-sm">
               <FileSpreadsheet className="h-5 w-5" />
             </div>
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <h1 className="text-sm font-bold tracking-tight text-slate-100 sm:text-base">
+                <h1 className="text-sm font-bold tracking-tight text-zinc-900 sm:text-base">
                   Facturas a Excel{' '}
-                  <span className="font-normal text-emerald-400">· Multi-País LatAm</span>
+                  <span className="font-medium text-[#166534]">· Multi-País LatAm</span>
                 </h1>
-                <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">
+                <span className="rounded-full border border-[#BBF7D0] bg-[#DCFCE7] px-2 py-0.5 text-[10px] font-semibold text-[#166534]">
                   Acceso Anticipado
                 </span>
               </div>
-              <p className="text-[11px] text-slate-400">
+              <p className="text-[11px] text-[#636059]">
                 Extracción IA + Validación matemática determinista · Sin almacenamiento propio
               </p>
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
             {/* Selector de perfil fiscal */}
-            <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs">
-              <Globe2 className="h-4 w-4 text-emerald-400" />
-              <span className="hidden text-slate-400 sm:inline">Perfil fiscal:</span>
+            <label className="flex items-center gap-2 rounded-lg border border-[#E5E2DC] bg-[#F8F7F4] px-2.5 py-1.5 text-xs transition hover:border-[#D6D1C7]">
+              <Globe2 className="h-4 w-4 text-[#166534]" />
+              <span className="hidden text-[#636059] sm:inline">Perfil fiscal:</span>
               <select
                 value={perfilCodigo}
                 onChange={(e) => setPerfilCodigo(e.target.value as CodigoPerfilFiscal)}
-                className="bg-transparent font-medium text-slate-100 focus:outline-none"
+                className="bg-transparent font-semibold text-zinc-900 focus:outline-none"
                 aria-label="Selector de perfil fiscal"
               >
                 {LISTA_PERFILES_FISCALES.map((p) => (
-                  <option key={p.codigo} value={p.codigo} className="bg-slate-900 text-slate-100">
+                  <option key={p.codigo} value={p.codigo} className="bg-white text-zinc-900">
                     {p.nombre}
                   </option>
                 ))}
@@ -403,23 +403,23 @@ export default function App() {
                   setPinError(null);
                   setMostrarModalPin(true);
                 }}
-                className="flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+                className="flex items-center gap-1.5 rounded-lg border border-[#BBF7D0] bg-[#DCFCE7] px-3 py-1.5 text-xs font-semibold text-[#166534] transition hover:bg-[#BBF7D0]/70"
                 title="Plan Despacho activo (clic para gestionar código)"
               >
-                <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
+                <KeyRound className="h-3.5 w-3.5 text-[#166534]" />
                 Plan Despacho ✓
               </button>
             ) : (
               <>
                 <div
-                  className="flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-1.5 text-xs"
+                  className="flex items-center gap-1.5 rounded-lg border border-[#E5E2DC] bg-white px-3 py-1.5 text-xs"
                   title="Cuota gratuita diaria por sesión"
                 >
-                  <ShieldCheck className="h-4 w-4 text-emerald-400" />
-                  <span className="font-mono font-semibold text-slate-100">
+                  <ShieldCheck className="h-4 w-4 text-[#166534]" />
+                  <span className="font-mono font-semibold text-zinc-900">
                     {cuota.restantes}/{LIMITE_DIARIO_GRATIS}
                   </span>
-                  <span className="text-slate-400">gratis hoy</span>
+                  <span className="text-[#636059]">gratis hoy</span>
                 </div>
 
                 <button
@@ -428,10 +428,10 @@ export default function App() {
                     setPinError(null);
                     setMostrarModalPin(true);
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-300 transition hover:border-emerald-500/40 hover:text-emerald-300"
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2DC] bg-white px-2.5 py-1.5 text-xs font-medium text-zinc-700 transition hover:border-[#166534]/40 hover:text-[#166534]"
                   title="¿Ya tienes código de despacho? Ingrésalo aquí"
                 >
-                  <KeyRound className="h-3.5 w-3.5 text-emerald-400" />
+                  <KeyRound className="h-3.5 w-3.5 text-[#166534]" />
                   <span className="hidden sm:inline">Acceso despacho</span>
                 </button>
               </>
@@ -441,7 +441,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleLimpiarTodo}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-400 transition hover:border-rose-500/40 hover:text-rose-300"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2DC] bg-white px-2.5 py-1.5 text-xs font-medium text-[#636059] transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-700"
               >
                 <Trash2 className="h-3.5 w-3.5" />
                 Limpiar
@@ -452,9 +452,9 @@ export default function App() {
       </header>
 
       {/* Contenido principal */}
-      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-5 sm:px-6">
+      <main className="mx-auto flex w-full max-w-[1440px] flex-1 flex-col gap-5 px-4 py-6 sm:px-6">
         {mensajeGlobal && (
-          <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-xs text-amber-200">
+          <div className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-900">
             {mensajeGlobal}
           </div>
         )}
@@ -537,24 +537,24 @@ export default function App() {
       {/* Modal de código de acceso para despachos */}
       {mostrarModalPin && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm"
           onClick={() => setMostrarModalPin(false)}
         >
           <div
-            className="w-full max-w-sm rounded-xl border border-slate-800 bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-sm rounded-xl border border-[#E5E2DC] bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <KeyRound className="h-4 w-4 text-emerald-400" />
-                <h3 className="text-sm font-semibold text-slate-100">
+                <KeyRound className="h-4 w-4 text-[#166534]" />
+                <h3 className="text-sm font-semibold text-zinc-900">
                   {tieneAccesoDespacho ? 'Plan Despacho Activo' : 'Acceso privado para despachos'}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setMostrarModalPin(false)}
-                className="rounded-md p-1 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+                className="rounded-md p-1 text-[#636059] transition hover:bg-[#F8F7F4] hover:text-zinc-900"
                 aria-label="Cerrar"
               >
                 <X className="h-4 w-4" />
@@ -563,21 +563,21 @@ export default function App() {
 
             {tieneAccesoDespacho ? (
               <div className="mt-3 space-y-4">
-                <p className="text-xs leading-relaxed text-slate-300">
-                  Tu código <span className="font-mono font-semibold text-emerald-300">{accessPin}</span> está activo. Puedes procesar facturas sin el límite diario gratuito.
+                <p className="text-xs leading-relaxed text-[#636059]">
+                  Tu código <span className="font-mono font-semibold text-[#166534]">{accessPin}</span> está activo. Puedes procesar facturas sin el límite diario gratuito.
                 </p>
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={handleSalirPin}
-                    className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3.5 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20"
+                    className="rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2 text-xs font-medium text-rose-700 transition hover:bg-rose-100"
                   >
                     Cerrar sesión de código
                   </button>
                   <button
                     type="button"
                     onClick={() => setMostrarModalPin(false)}
-                    className="rounded-lg bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+                    className="rounded-lg bg-zinc-900 px-3.5 py-2 text-xs font-medium text-white transition hover:bg-zinc-800"
                   >
                     Listo
                   </button>
@@ -585,7 +585,7 @@ export default function App() {
               </div>
             ) : (
               <form onSubmit={handleVerificarPin} className="mt-3 space-y-3">
-                <p className="text-xs leading-relaxed text-slate-400">
+                <p className="text-xs leading-relaxed text-[#636059]">
                   Ingresa el código asignado a tu despacho contable para desbloquear el límite diario.
                 </p>
                 <input
@@ -594,21 +594,21 @@ export default function App() {
                   onChange={(e) => setPinInput(e.target.value)}
                   placeholder="Ej. LOPEZ2026"
                   autoFocus
-                  className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-sm text-slate-100 placeholder:text-slate-600 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-lg border border-[#D6D1C7] bg-[#F8F7F4] px-3 py-2 font-mono text-sm text-zinc-900 placeholder:text-zinc-400 focus:border-[#166534] focus:bg-white focus:outline-none"
                 />
-                {pinError && <p className="text-xs text-rose-400">{pinError}</p>}
+                {pinError && <p className="text-xs font-medium text-rose-600">{pinError}</p>}
                 <div className="flex justify-end gap-2 pt-1">
                   <button
                     type="button"
                     onClick={() => setMostrarModalPin(false)}
-                    className="rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-300 transition hover:bg-slate-700"
+                    className="rounded-lg border border-[#E5E2DC] bg-white px-3.5 py-2 text-xs font-medium text-zinc-700 transition hover:bg-[#F8F7F4]"
                   >
                     Cancelar
                   </button>
                   <button
                     type="submit"
                     disabled={verificandoPin}
-                    className="rounded-lg bg-emerald-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                    className="rounded-lg bg-[#166534] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#14532D] disabled:opacity-50"
                   >
                     {verificandoPin ? 'Verificando...' : 'Activar acceso'}
                   </button>

@@ -35,14 +35,14 @@ export function TablaFacturas({
   };
 
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-900/70 shadow-lg shadow-black/20">
-      <div className="flex items-center justify-between border-b border-slate-800 px-4 py-3">
+    <div className="overflow-hidden rounded-xl border border-[#E5E2DC] bg-white shadow-[0_1px_3px_rgba(24,24,27,0.04)]">
+      <div className="flex items-center justify-between border-b border-[#E5E2DC] bg-[#F8F7F4]/60 px-4 py-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-100">
+          <h2 className="text-sm font-semibold text-zinc-900">
             Revisión asistida ({facturas.length}{' '}
             {facturas.length === 1 ? 'factura' : 'facturas'})
           </h2>
-          <p className="text-xs text-slate-400">
+          <p className="text-xs text-[#636059]">
             Haz clic en una fila para ver la foto original. Al editar cualquier número, el semáforo se recalcula al instante.
           </p>
         </div>
@@ -51,7 +51,7 @@ export function TablaFacturas({
       <div className="overflow-x-auto">
         <table className="w-full min-w-[920px] border-collapse text-left text-xs">
           <thead>
-            <tr className="border-b border-slate-800 bg-slate-950/70 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+            <tr className="border-b border-[#E5E2DC] bg-[#F8F7F4] text-[11px] font-semibold uppercase tracking-wider text-[#636059]">
               <th className="px-3 py-2.5">Estado</th>
               <th className="px-2 py-2.5">Fecha</th>
               <th className="px-2 py-2.5">N° Factura</th>
@@ -66,7 +66,7 @@ export function TablaFacturas({
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-800/80">
+          <tbody className="divide-y divide-[#ECE9E2]">
             {facturas.map((item) => {
               const activa = item.id === seleccionadaId;
               const esOk = item.validacion.estado === 'OK';
@@ -78,8 +78,10 @@ export function TablaFacturas({
                   onClick={() => onSeleccionar(item.id)}
                   className={`cursor-pointer transition-colors ${
                     activa
-                      ? 'bg-emerald-500/10 ring-1 ring-inset ring-emerald-500/30'
-                      : 'hover:bg-slate-800/50'
+                      ? 'bg-[#DCFCE7]/35 ring-1 ring-inset ring-[#166534]/30'
+                      : !esOk
+                        ? 'bg-amber-50/45 hover:bg-amber-50/80'
+                        : 'bg-white hover:bg-[#F8F7F4]'
                   }`}
                 >
                   {/* Semáforo */}
@@ -91,21 +93,21 @@ export function TablaFacturas({
                             ? 'Cuadra matemáticamente'
                             : item.validacion.alertas.join(' · ')
                         }
-                        className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        className={`inline-flex w-fit items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
                           esOk
-                            ? 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
-                            : 'bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/35'
+                            ? 'bg-[#DCFCE7] text-[#166534] ring-1 ring-[#BBF7D0]'
+                            : 'bg-[#FEF3C7] text-[#92400E] ring-1 ring-[#FDE68A]'
                         }`}
                       >
                         <span
                           className={`h-2 w-2 rounded-full ${
-                            esOk ? 'bg-emerald-400' : 'bg-amber-400'
+                            esOk ? 'bg-[#166534]' : 'bg-[#D97706]'
                           }`}
                         />
                         {esOk ? 'OK' : 'REVISAR'}
                       </span>
                       {!esOk && item.validacion.alertas[0] && (
-                        <span className="max-w-[140px] truncate text-[10px] text-amber-300/80">
+                        <span className="max-w-[145px] truncate text-[10px] font-medium text-[#92400E]">
                           {item.validacion.alertas[0]}
                         </span>
                       )}
@@ -127,7 +129,7 @@ export function TablaFacturas({
                           e.target.value.trim() === '' ? null : e.target.value
                         )
                       }
-                      className="w-[104px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[104px] rounded border border-[#E5E2DC] bg-white px-2 py-1 font-mono text-xs text-zinc-900 placeholder:text-zinc-400 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -141,7 +143,7 @@ export function TablaFacturas({
                       onChange={(e) =>
                         onActualizarCampo(item.id, 'numero_factura', e.target.value)
                       }
-                      className="w-[108px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[108px] rounded border border-[#E5E2DC] bg-white px-2 py-1 font-mono text-xs text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -155,7 +157,7 @@ export function TablaFacturas({
                       onChange={(e) =>
                         onActualizarCampo(item.id, 'id_fiscal_proveedor', e.target.value)
                       }
-                      className="w-[122px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[122px] rounded border border-[#E5E2DC] bg-white px-2 py-1 font-mono text-xs text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -167,7 +169,7 @@ export function TablaFacturas({
                       onClick={(e) => e.stopPropagation()}
                       onFocus={() => onSeleccionar(item.id)}
                       onChange={(e) => onActualizarCampo(item.id, 'proveedor', e.target.value)}
-                      className="w-[165px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[165px] rounded border border-[#E5E2DC] bg-white px-2 py-1 text-xs text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -182,7 +184,7 @@ export function TablaFacturas({
                       onChange={(e) =>
                         onActualizarCampo(item.id, 'moneda', e.target.value.toUpperCase())
                       }
-                      className="w-[58px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 text-center font-mono text-xs uppercase text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[58px] rounded border border-[#E5E2DC] bg-white px-2 py-1 text-center font-mono text-xs font-medium uppercase text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -197,7 +199,7 @@ export function TablaFacturas({
                       onChange={(e) =>
                         onActualizarCampo(item.id, 'subtotal_gravado', parseNum(e.target.value))
                       }
-                      className="w-[92px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 text-right font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[92px] rounded border border-[#E5E2DC] bg-white px-2 py-1 text-right font-mono text-xs text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -212,7 +214,7 @@ export function TablaFacturas({
                       onChange={(e) =>
                         onActualizarCampo(item.id, 'subtotal_exento', parseNum(e.target.value))
                       }
-                      className="w-[82px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 text-right font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[82px] rounded border border-[#E5E2DC] bg-white px-2 py-1 text-right font-mono text-xs text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -227,7 +229,7 @@ export function TablaFacturas({
                       onChange={(e) =>
                         onActualizarCampo(item.id, 'impuesto', parseNum(e.target.value))
                       }
-                      className="w-[82px] rounded border border-slate-700/80 bg-slate-950/80 px-2 py-1 text-right font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                      className="w-[82px] rounded border border-[#E5E2DC] bg-white px-2 py-1 text-right font-mono text-xs text-zinc-900 focus:border-[#166534] focus:outline-none"
                     />
                   </td>
 
@@ -244,8 +246,8 @@ export function TablaFacturas({
                       }
                       className={`w-[94px] rounded border px-2 py-1 text-right font-mono text-xs font-semibold focus:outline-none ${
                         esOk
-                          ? 'border-slate-700/80 bg-slate-950/80 text-emerald-300 focus:border-emerald-500'
-                          : 'border-amber-500/50 bg-amber-950/30 text-amber-200 focus:border-amber-400'
+                          ? 'border-[#BBF7D0] bg-[#DCFCE7]/30 text-[#14532D] focus:border-[#166534]'
+                          : 'border-amber-400 bg-amber-50 text-[#92400E] focus:border-amber-600'
                       }`}
                     />
                   </td>
@@ -259,7 +261,7 @@ export function TablaFacturas({
                           e.stopPropagation();
                           onSeleccionar(item.id);
                         }}
-                        className="rounded p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-emerald-300"
+                        className="rounded p-1.5 text-[#636059] transition hover:bg-[#DCFCE7] hover:text-[#166534]"
                         title="Ver comprobante original"
                       >
                         <Eye className="h-4 w-4" />
@@ -270,7 +272,7 @@ export function TablaFacturas({
                           e.stopPropagation();
                           onEliminar(item.id);
                         }}
-                        className="rounded p-1.5 text-slate-500 transition hover:bg-slate-800 hover:text-rose-400"
+                        className="rounded p-1.5 text-[#78746C] transition hover:bg-rose-50 hover:text-rose-600"
                         title="Eliminar fila"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -285,8 +287,8 @@ export function TablaFacturas({
       </div>
 
       {/* Descargo de responsabilidad contable al pie de tabla */}
-      <div className="flex items-start gap-2 border-t border-slate-800 bg-slate-950/60 px-4 py-2.5 text-[11px] text-slate-400">
-        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-500" />
+      <div className="flex items-start gap-2 border-t border-[#E5E2DC] bg-[#F8F7F4] px-4 py-2.5 text-[11px] text-[#636059]">
+        <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#78746C]" />
         <p>{DESCARGO_RESPONSABILIDAD}</p>
       </div>
     </div>

@@ -18,7 +18,6 @@ export function BarraResumenExport({
   const okCount = facturas.filter((f) => f.validacion.estado === 'OK').length;
   const revisarCount = facturas.length - okCount;
 
-  // Agrupar totales por moneda (siempre destacando NIO y USD si existen)
   const totalesPorMoneda = facturas.reduce<Record<string, number>>((acc, item) => {
     const moneda = (item.datos.moneda || 'N/A').toUpperCase();
     acc[moneda] = (acc[moneda] ?? 0) + (Number(item.datos.total) || 0);
@@ -43,19 +42,19 @@ export function BarraResumenExport({
 
   return (
     <>
-      <section className="rounded-xl border border-slate-800 bg-slate-900/90 p-4 shadow-lg shadow-black/25 backdrop-blur">
+      <section className="rounded-xl border border-[#E5E2DC] bg-white p-4 shadow-[0_1px_3px_rgba(24,24,27,0.05)]">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Totales por moneda + contadores de semáforo */}
           <div className="flex flex-wrap items-center gap-3">
             {monedasOrdenadas.map((moneda) => (
               <div
                 key={moneda}
-                className="rounded-lg border border-slate-800 bg-slate-950/80 px-3.5 py-2"
+                className="rounded-lg border border-[#E5E2DC] bg-[#F8F7F4] px-3.5 py-2"
               >
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#636059]">
                   Total {moneda}
                 </span>
-                <span className="font-mono text-base font-bold text-slate-100">
+                <span className="font-mono text-base font-bold text-zinc-900">
                   {totalesPorMoneda[moneda].toLocaleString('es-NI', {
                     minimumFractionDigits: 2,
                     maximumFractionDigits: 2,
@@ -64,19 +63,19 @@ export function BarraResumenExport({
               </div>
             ))}
 
-            <div className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs">
-              <span className="inline-flex items-center gap-1.5 font-medium text-emerald-300">
-                <CheckCircle2 className="h-4 w-4 text-emerald-400" />
+            <div className="flex items-center gap-2 rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-xs">
+              <span className="inline-flex items-center gap-1.5 font-semibold text-[#166534]">
+                <CheckCircle2 className="h-4 w-4 text-[#166534]" />
                 {okCount} OK
               </span>
-              <span className="text-slate-700">|</span>
+              <span className="text-[#D6D1C7]">|</span>
               <span
-                className={`inline-flex items-center gap-1.5 font-medium ${
-                  revisarCount > 0 ? 'text-amber-300' : 'text-slate-400'
+                className={`inline-flex items-center gap-1.5 font-semibold ${
+                  revisarCount > 0 ? 'text-[#92400E]' : 'text-[#636059]'
                 }`}
               >
                 <AlertTriangle
-                  className={`h-4 w-4 ${revisarCount > 0 ? 'text-amber-400' : 'text-slate-500'}`}
+                  className={`h-4 w-4 ${revisarCount > 0 ? 'text-[#D97706]' : 'text-zinc-400'}`}
                 />
                 {revisarCount} Por revisar
               </span>
@@ -87,7 +86,7 @@ export function BarraResumenExport({
           <button
             type="button"
             onClick={handleClickDescargar}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-emerald-950/50 transition hover:bg-emerald-500 active:scale-[0.99]"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-[#166534] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[#14532D] active:scale-[0.99]"
           >
             <Download className="h-4 w-4" />
             Descargar Excel (.xlsx)
@@ -98,23 +97,23 @@ export function BarraResumenExport({
       {/* Modal de aviso amable si hay filas en amarillo */}
       {mostrarConfirmacion && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-zinc-950/50 p-4 backdrop-blur-sm"
           onClick={() => setMostrarConfirmacion(false)}
         >
           <div
-            className="w-full max-w-md rounded-xl border border-amber-500/30 bg-slate-900 p-5 shadow-2xl"
+            className="w-full max-w-md rounded-xl border border-[#FDE68A] bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400">
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FEF3C7] text-[#D97706]">
                 <AlertTriangle className="h-5 w-5" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-100">
+                <h3 className="text-sm font-semibold text-zinc-900">
                   Hay {revisarCount}{' '}
                   {revisarCount === 1 ? 'factura marcada' : 'facturas marcadas'} para revisar
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#636059]">
                   Te recomendamos hacer clic en las filas en amarillo para compararlas con la foto original y cuadrar los montos antes de llevarlas a contabilidad.
                 </p>
               </div>
@@ -124,7 +123,7 @@ export function BarraResumenExport({
               <button
                 type="button"
                 onClick={() => setMostrarConfirmacion(false)}
-                className="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+                className="rounded-lg border border-[#E5E2DC] bg-white px-4 py-2 text-xs font-semibold text-zinc-800 transition hover:bg-[#F8F7F4]"
               >
                 Revisar primero
               </button>
@@ -134,7 +133,7 @@ export function BarraResumenExport({
                   setMostrarConfirmacion(false);
                   onDescargarExcel();
                 }}
-                className="rounded-lg bg-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-400"
+                className="rounded-lg bg-[#D97706] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[#B45309]"
               >
                 Descargar de todas formas
               </button>
