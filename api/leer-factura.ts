@@ -161,18 +161,19 @@ function toSafeNumber(val: unknown): number {
   return Number.isFinite(n) ? Math.round((n + Number.EPSILON) * 100) / 100 : 0;
 }
 
-function normalizeCurrency(raw: unknown): string {
+function normalizeCurrency(raw: unknown, perfilCodigo = 'AUTO'): string {
   const val = String(raw ?? '').trim().toUpperCase();
-  if (!val) return 'USD';
+  if (!val) return perfilCodigo === 'MX' ? 'MXN' : 'USD';
   if (val === 'C$' || val === 'CORDOBAS' || val === 'CÓRDOBAS') return 'NIO';
   if (val === '₡' || val === 'COLONES') return 'CRC';
   if (val === 'Q' || val === 'QUETZALES') return 'GTQ';
   if (val === 'L' || val === 'L.' || val === 'LEMPIRAS') return 'HNL';
+  if (val === 'MX$' || val === 'PESOS' || (val === '$' && perfilCodigo === 'MX')) return 'MXN';
   if (val === 'B/.' || val === 'US$' || val === '$') return 'USD';
   return val.slice(0, 5);
 }
 
-function normalizeExtraction(raw: Record<string, unknown>) {
+function normalizeExtraction(raw: Record<string, unknown>, perfilCodigo = 'AUTO') {
   const confianzaRaw = String(raw.confianza ?? 'media').toLowerCase();
   const confianza =
     confianzaRaw === 'alta' || confianzaRaw === 'media' || confianzaRaw === 'baja'
@@ -192,7 +193,7 @@ function normalizeExtraction(raw: Record<string, unknown>) {
     numero_factura: String(raw.numero_factura ?? '').trim(),
     id_fiscal_proveedor: String(raw.id_fiscal_proveedor ?? '').trim(),
     proveedor: String(raw.proveedor ?? '').trim(),
-    moneda: normalizeCurrency(raw.moneda),
+    moneda: normalizeCurrency(raw.moneda, perfilCodigo),
     subtotal_gravado: toSafeNumber(raw.subtotal_gravado),
     subtotal_exento: toSafeNumber(raw.subtotal_exento),
     impuesto: toSafeNumber(raw.impuesto),
@@ -414,7 +415,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    const factura = normalizeExtraction(parsed);
+    const factura = normalizeExtraction(parsed, perfilCodigo);
     return res.status(200).json({ factura });
   } catch (err: unknown) {
     if (!hasValidPin) refundRateLimit(ip);
