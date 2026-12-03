@@ -53,7 +53,7 @@ describe('construirLibroExcel', () => {
     expect(String(ws['A6']?.v)).toContain('Herramienta de apoyo para digitación y revisión');
   });
 
-  it('agrega filas de desglose con =SUMIF(...) cuando hay múltiples monedas (NIO y USD)', () => {
+  it('separa totales por moneda con =SUMIF(...) sin mezclar monedas distintas (NIO y USD)', () => {
     const items = [
       crearItem('1', 'NIO', 1000, 0, 150),
       crearItem('2', 'USD', 100, 0, 15),
@@ -62,15 +62,13 @@ describe('construirLibroExcel', () => {
     const wb = construirLibroExcel(items, 'AUTO');
     const ws = wb.Sheets['Facturas Compras'];
 
-    // Fila 4: TOTALES generales; fila 5: vacía; fila 6: TOTAL NIO; fila 7: TOTAL USD
-    expect(ws['A4']?.v).toBe('TOTALES');
-    expect(ws['E4']?.v).toBe('MIXTO');
-    expect(ws['I4']?.f).toBe('SUM(I2:I3)');
+    // Fila 4: TOTAL NIO; fila 5: TOTAL USD (sin sumar NIO + USD en una misma celda)
+    expect(ws['A4']?.v).toBe('TOTAL NIO');
+    expect(ws['E4']?.v).toBe('NIO');
+    expect(ws['I4']?.f).toBe('SUMIF($E$2:$E$3,"NIO",I$2:I$3)');
 
-    expect(ws['A6']?.v).toBe('TOTAL NIO');
-    expect(ws['I6']?.f).toBe('SUMIF($E$2:$E$3,"NIO",I$2:I$3)');
-
-    expect(ws['A7']?.v).toBe('TOTAL USD');
-    expect(ws['I7']?.f).toBe('SUMIF($E$2:$E$3,"USD",I$2:I$3)');
+    expect(ws['A5']?.v).toBe('TOTAL USD');
+    expect(ws['E5']?.v).toBe('USD');
+    expect(ws['I5']?.f).toBe('SUMIF($E$2:$E$3,"USD",I$2:I$3)');
   });
 });

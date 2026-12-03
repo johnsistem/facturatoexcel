@@ -71,36 +71,35 @@ export function construirLibroExcel(
 
   let filaActual = filaFinDatos + 1;
 
-  // Fila de TOTALES generales con fórmulas vivas =SUM(...)
+  // Filas de TOTALES con fórmulas vivas:
+  // - Si todas las facturas tienen la misma moneda: una fila TOTALES con =SUM(...)
+  // - Si hay múltiples monedas (ej. NIO y USD): filas separadas por moneda con =SUMIF(...)
+  //   para evitar sumar contablemente monedas distintas en una sola celda.
   if (facturas.length > 0) {
-    ws[`A${filaActual}`] = { t: 's', v: 'TOTALES' };
-    ws[`E${filaActual}`] = {
-      t: 's',
-      v: monedasUnicas(facturas).length === 1 ? monedasUnicas(facturas)[0] : 'MIXTO',
-    };
-
-    for (const col of ['F', 'G', 'H', 'I']) {
-      ws[`${col}${filaActual}`] = {
-        t: 'n',
-        f: `SUM(${col}${filaInicioDatos}:${col}${filaFinDatos})`,
-        z: FORMATO_MONEDA,
-      };
-    }
-
+    const monedas = monedasUnicas(facturas);
     const okCount = facturas.filter((f) => f.validacion.estado === 'OK').length;
     const revCount = facturas.length - okCount;
-    ws[`J${filaActual}`] = {
-      t: 's',
-      v: `${okCount} OK / ${revCount} REVISAR`,
-    };
 
-    filaActual += 1;
+    if (monedas.length === 1) {
+      ws[`A${filaActual}`] = { t: 's', v: 'TOTALES' };
+      ws[`E${filaActual}`] = { t: 's', v: monedas[0] };
 
-    // Si hay más de una moneda, agregar desglose por moneda con fórmulas =SUMIF(...)
-    const monedas = monedasUnicas(facturas);
-    if (monedas.length > 1) {
-      filaActual += 1; // línea en blanco separadora
-      for (const moneda of monedas) {
+      for (const col of ['F', 'G', 'H', 'I']) {
+        ws[`${col}${filaActual}`] = {
+          t: 'n',
+          f: `SUM(${col}${filaInicioDatos}:${col}${filaFinDatos})`,
+          z: FORMATO_MONEDA,
+        };
+      }
+
+      ws[`J${filaActual}`] = {
+        t: 's',
+        v: `${okCount} OK / ${revCount} REVISAR`,
+      };
+
+      filaActual += 1;
+    } else {
+      monedas.forEach((moneda, idx) => {
         ws[`A${filaActual}`] = { t: 's', v: `TOTAL ${moneda}` };
         ws[`E${filaActual}`] = { t: 's', v: moneda };
         for (const col of ['F', 'G', 'H', 'I']) {
@@ -110,8 +109,14 @@ export function construirLibroExcel(
             z: FORMATO_MONEDA,
           };
         }
+        if (idx === 0) {
+          ws[`J${filaActual}`] = {
+            t: 's',
+            v: `${okCount} OK / ${revCount} REVISAR`,
+          };
+        }
         filaActual += 1;
-      }
+      });
     }
   }
 

@@ -3,7 +3,7 @@
 Herramienta web para contadores y pequeños negocios de Latinoamérica que convierte fotos y PDFs de facturas de compras en un archivo **Excel (`.xlsx`) limpio, validado matemáticamente y listo para contabilidad**.
 
 ## Principios del MVP
-- **Privacidad radical ("Cero Almacenamiento"):** Las imágenes y PDFs se procesan en memoria y se descartan al instante (`store: false` en la API de Gemini). Sin base de datos ni login obligatorio.
+- **Sin almacenamiento propio:** Las imágenes y PDFs se procesan en memoria y se descartan al instante (`store: false`, sin base de datos ni login obligatorio). En la prueba gratuita se procesan mediante la API pública de Google Gemini (recomendado para pruebas); los planes privados usan API pagada/empresarial sin entrenamiento.
 - **Revisión asistida (Human-in-the-Loop):** La IA extrae los datos estructurados; el validador determinista (`src/lib/validadorFactura.ts`) verifica la matemática y muestra un semáforo (🟢 `OK` / 🟡 `REVISAR`) junto a la foto original con zoom.
 - **Excel con fórmulas vivas:** Exportación 100% en el navegador con `xlsx` (SheetJS), incluyendo fórmulas `=SUM(...)` y desglose por moneda `=SUMIF(...)`.
 

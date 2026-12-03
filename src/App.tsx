@@ -242,6 +242,8 @@ export default function App() {
         const datosActualizados: FacturaExtraida = {
           ...item.datos,
           [campo]: valor,
+          // Si el contador editó manualmente la fila, ya la revisó frente al comprobante
+          confianza: item.datos.confianza === 'baja' ? 'media' : item.datos.confianza,
         };
         return {
           ...item,
@@ -304,7 +306,7 @@ export default function App() {
                 <span className="font-normal text-emerald-400">· Multi-País LatAm</span>
               </h1>
               <p className="text-[11px] text-slate-400">
-                Extracción IA + Validación matemática determinista · Cero almacenamiento
+                Extracción IA + Validación matemática determinista · Sin almacenamiento propio
               </p>
             </div>
           </div>

@@ -139,11 +139,13 @@ export function ZonaCarga({
         </div>
       </div>
 
-      {/* Banner discreto de privacidad */}
-      <div className="mt-3 flex items-center justify-center gap-2 text-xs text-slate-400">
-        <Lock className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-        <span>
-          Privacidad garantizada: tus facturas se procesan en memoria y no se guardan en ningún servidor.
+      {/* Banner transparente de procesamiento y privacidad */}
+      <div className="mt-3 flex items-start justify-center gap-2 text-center text-xs text-slate-400">
+        <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
+        <span className="max-w-3xl leading-relaxed">
+          No almacenamos tus archivos en servidores propios. La prueba gratuita procesa mediante la
+          API pública de Google Gemini (recomendado para pruebas); los planes privados usan API
+          empresarial sin entrenamiento.
         </span>
       </div>
 
