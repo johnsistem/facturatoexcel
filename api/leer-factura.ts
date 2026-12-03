@@ -1,17 +1,38 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
 
-// Cascada de modelos vigentes de Google Gemini API (reemplazan al legacy gemini-2.5-flash).
-// Cada modelo tiene su propio cupo RPM en el plan gratuito, lo que evita errores 429/503 en lotes.
+// Cascada de modelos vigentes de Google Gemini API (ordenados de menor a mayor latencia
+// para responder siempre en < 5s dentro del timeout de Vercel Serverless).
 const GEMINI_MODELS = [
-  'gemini-4-hydrogen',
   'gemini-3.5-flash-lite',
   'gemini-3.1-flash-lite',
+  'gemini-4-hydrogen',
 ] as const;
 
-// Cooldown en memoria (45s) para no perder tiempo reintentando un modelo que acaba de dar 429/503
+// Timeout máximo por intento de modelo (9s) para evitar HTTP 504 en Vercel si un modelo se queda colgado
+const MODEL_TIMEOUT_MS = 9_000;
+
+// Cooldown en memoria (45s) para no perder tiempo reintentando un modelo que acaba de dar 429/503/timeout
 const MODEL_COOLDOWN_MS = 45_000;
 const modelCooldownUntil = new Map<string, number>();
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      reject(new Error(`TIMEOUT: ${label} tardó más de ${ms}ms`));
+    }, ms);
+    promise.then(
+      (val) => {
+        clearTimeout(timer);
+        resolve(val);
+      },
+      (err) => {
+        clearTimeout(timer);
+        reject(err);
+      }
+    );
+  });
+}
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 const ALLOWED_MIME_TYPES = new Set([
@@ -369,13 +390,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     for (const model of modelosOrdenados) {
       try {
-        interaction = await crearInteraccion(model);
+        interaction = await withTimeout(crearInteraccion(model), MODEL_TIMEOUT_MS, model);
         ultimoError = null;
         break;
       } catch (modelErr: unknown) {
         ultimoError = modelErr;
         const msg = modelErr instanceof Error ? modelErr.message : '';
         const esRecuperable =
+          msg.includes('TIMEOUT') ||
           msg.includes('503') ||
           msg.includes('high demand') ||
           msg.includes('UNAVAILABLE') ||
@@ -385,7 +407,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         if (esRecuperable) {
           modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
           console.warn(
-            `[api/leer-factura] ${model} temporalmente saturado (429/503); probando siguiente modelo.`
+            `[api/leer-factura] ${model} lento o saturado (timeout/429/503); probando siguiente modelo.`
           );
           continue;
         }

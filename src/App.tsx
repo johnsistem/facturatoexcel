@@ -186,7 +186,8 @@ export default function App() {
 
           const esReintentable =
             (resp.status === 429 && payload.code === 'GEMINI_RATE_LIMIT') ||
-            resp.status === 503;
+            resp.status === 503 ||
+            resp.status === 504;
 
           if (esReintentable && intento < MAX_REINTENTOS) {
             const esperaSeg = intento === 0 ? 12 : 20;
