@@ -43,71 +43,71 @@ export function VisorDocumento({ factura, onCerrar, esModal = false }: VisorDocu
       }`}
     >
       {/* Barra superior del visor */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
-        <div className="min-w-0">
+      <div className="flex flex-col gap-2 border-b border-slate-800 bg-slate-950/70 px-3.5 py-2.5">
+        <div className="flex items-center justify-between gap-2">
           <p className="truncate text-xs font-semibold text-slate-100">{factura.nombreArchivo}</p>
-          <p className="text-[11px] text-slate-400">
-            Confianza IA:{' '}
-            <span className="font-medium capitalize text-slate-200">{factura.datos.confianza}</span>
-            {factura.datos.tasa_impuesto_detectada !== null && (
-              <> · Tasa detectada: {factura.datos.tasa_impuesto_detectada}%</>
+          <div className="flex shrink-0 items-center gap-1">
+            {!esPdf && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
+                  className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+                  title="Alejar"
+                >
+                  <ZoomOut className="h-4 w-4" />
+                </button>
+                <span className="w-11 text-center font-mono text-[11px] text-slate-300">
+                  {Math.round(zoom * 100)}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
+                  className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+                  title="Acercar"
+                >
+                  <ZoomIn className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setRotacion((r) => (r + 90) % 360)}
+                  className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+                  title="Rotar 90°"
+                >
+                  <RotateCw className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(1);
+                    setRotacion(0);
+                  }}
+                  className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+                  title="Restablecer zoom"
+                >
+                  <Maximize2 className="h-4 w-4" />
+                </button>
+              </>
             )}
-          </p>
+
+            <button
+              type="button"
+              onClick={onCerrar}
+              className="ml-1 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
+              title="Cerrar vista previa"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
-        <div className="flex items-center gap-1">
-          {!esPdf && (
-            <>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.max(0.5, Number((z - 0.25).toFixed(2))))}
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
-                title="Alejar"
-              >
-                <ZoomOut className="h-4 w-4" />
-              </button>
-              <span className="w-11 text-center font-mono text-[11px] text-slate-300">
-                {Math.round(zoom * 100)}%
-              </span>
-              <button
-                type="button"
-                onClick={() => setZoom((z) => Math.min(3, Number((z + 0.25).toFixed(2))))}
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
-                title="Acercar"
-              >
-                <ZoomIn className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => setRotacion((r) => (r + 90) % 360)}
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
-                title="Rotar 90°"
-              >
-                <RotateCw className="h-4 w-4" />
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setZoom(1);
-                  setRotacion(0);
-                }}
-                className="rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
-                title="Restablecer zoom"
-              >
-                <Maximize2 className="h-4 w-4" />
-              </button>
-            </>
+        <p className="text-[11px] text-slate-400">
+          Confianza IA:{' '}
+          <span className="font-medium capitalize text-slate-200">{factura.datos.confianza}</span>
+          {factura.datos.tasa_impuesto_detectada !== null && (
+            <> · Tasa detectada: {factura.datos.tasa_impuesto_detectada}%</>
           )}
-
-          <button
-            type="button"
-            onClick={onCerrar}
-            className="ml-1 rounded-md p-1.5 text-slate-400 transition hover:bg-slate-800 hover:text-slate-100"
-            title="Cerrar vista previa"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        </p>
       </div>
 
       {/* Diagnóstico de validación */}

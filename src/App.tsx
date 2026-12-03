@@ -124,25 +124,71 @@ export default function App() {
         actualizarItemCola(itemCola.id, { estado: 'comprimiendo', progreso: 35 });
         const preparado = await prepararArchivoParaApi(file);
 
-        actualizarItemCola(itemCola.id, { estado: 'procesando', progreso: 65 });
-        const resp = await fetch('/api/leer-factura', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            fileBase64: preparado.base64,
-            mimeType: preparado.mimeType,
-            perfilFiscal: perfilCodigo,
-          }),
-        });
+        // Pausa breve entre facturas consecutivas para evitar ráfagas 429 en el plan gratis de Gemini
+        if (i > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 1800));
+        }
 
-        const payload = (await resp.json().catch(() => ({}))) as {
+        const MAX_REINTENTOS = 2;
+        let payload: {
           factura?: FacturaExtraida;
           error?: string;
-        };
+          code?: string;
+        } = {};
+        let respOk = false;
+        let ultimoStatus = 500;
 
-        if (!resp.ok || !payload.factura) {
+        for (let intento = 0; intento <= MAX_REINTENTOS; intento++) {
+          actualizarItemCola(itemCola.id, {
+            estado: intento === 0 ? 'procesando' : 'reintentando',
+            progreso: 65 + intento * 10,
+            mensajeEstado:
+              intento > 0 ? `Reintentando (${intento}/${MAX_REINTENTOS})...` : undefined,
+          });
+
+          const resp = await fetch('/api/leer-factura', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              fileBase64: preparado.base64,
+              mimeType: preparado.mimeType,
+              perfilFiscal: perfilCodigo,
+            }),
+          });
+
+          ultimoStatus = resp.status;
+          payload = (await resp.json().catch(() => ({}))) as {
+            factura?: FacturaExtraida;
+            error?: string;
+            code?: string;
+          };
+
+          if (resp.ok && payload.factura) {
+            respOk = true;
+            break;
+          }
+
+          const esReintentable =
+            (resp.status === 429 && payload.code === 'GEMINI_RATE_LIMIT') ||
+            resp.status === 503;
+
+          if (esReintentable && intento < MAX_REINTENTOS) {
+            const esperaSeg = intento === 0 ? 12 : 20;
+            actualizarItemCola(itemCola.id, {
+              estado: 'reintentando',
+              progreso: 70,
+              mensajeEstado: `Límite API · esperando ${esperaSeg}s...`,
+            });
+            await new Promise((resolve) => setTimeout(resolve, esperaSeg * 1000));
+            continue;
+          }
+
+          break;
+        }
+
+        if (!respOk || !payload.factura) {
           throw new Error(
-            payload.error || `Error del servidor (HTTP ${resp.status}).`
+            payload.error || `Error del servidor (HTTP ${ultimoStatus}).`
           );
         }
 

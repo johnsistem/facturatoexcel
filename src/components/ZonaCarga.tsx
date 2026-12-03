@@ -173,7 +173,8 @@ export function ZonaCarga({
                     )}
                     {(item.estado === 'pendiente' ||
                       item.estado === 'comprimiendo' ||
-                      item.estado === 'procesando') && (
+                      item.estado === 'procesando' ||
+                      item.estado === 'reintentando') && (
                       <Loader2 className="h-4 w-4 shrink-0 animate-spin text-sky-400" />
                     )}
                     <span className="truncate font-medium text-slate-200">{item.nombreArchivo}</span>
@@ -185,12 +186,15 @@ export function ZonaCarga({
                         ? 'text-rose-400'
                         : item.estado === 'completado'
                           ? 'text-emerald-400'
-                          : 'text-slate-400'
+                          : item.estado === 'reintentando'
+                            ? 'text-amber-300'
+                            : 'text-slate-400'
                     }`}
                   >
                     {item.estado === 'pendiente' && 'En cola...'}
                     {item.estado === 'comprimiendo' && 'Optimizando imagen...'}
                     {item.estado === 'procesando' && 'Leyendo con IA...'}
+                    {item.estado === 'reintentando' && (item.mensajeEstado || 'Reintentando...')}
                     {item.estado === 'completado' && 'Listo'}
                     {item.estado === 'error' && 'Error'}
                   </span>

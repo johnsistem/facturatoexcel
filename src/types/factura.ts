@@ -59,7 +59,8 @@ export interface FacturaItem {
 export interface ItemColaCarga {
   id: string;
   nombreArchivo: string;
-  estado: 'pendiente' | 'comprimiendo' | 'procesando' | 'completado' | 'error';
+  estado: 'pendiente' | 'comprimiendo' | 'procesando' | 'reintentando' | 'completado' | 'error';
   progreso: number;
+  mensajeEstado?: string;
   mensajeError?: string;
 }

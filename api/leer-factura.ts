@@ -1,8 +1,17 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
 
-// Modelo actual recomendado por Google Gemini API (reemplaza al legacy gemini-2.5-flash)
-const GEMINI_MODEL = 'gemini-4-hydrogen';
+// Cascada de modelos vigentes de Google Gemini API (reemplazan al legacy gemini-2.5-flash).
+// Cada modelo tiene su propio cupo RPM en el plan gratuito, lo que evita errores 429/503 en lotes.
+const GEMINI_MODELS = [
+  'gemini-4-hydrogen',
+  'gemini-3.5-flash-lite',
+  'gemini-3.1-flash-lite',
+] as const;
+
+// Cooldown en memoria (45s) para no perder tiempo reintentando un modelo que acaba de dar 429/503
+const MODEL_COOLDOWN_MS = 45_000;
+const modelCooldownUntil = new Map<string, number>();
 
 const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 const ALLOWED_MIME_TYPES = new Set([
@@ -134,6 +143,13 @@ function checkRateLimit(ip: string): { allowed: boolean; remaining: number } {
   return { allowed: true, remaining: Math.max(0, limit - entry.count) };
 }
 
+function refundRateLimit(ip: string): void {
+  const entry = ipRateLimitMap.get(ip);
+  if (entry && entry.count > 0) {
+    entry.count -= 1;
+  }
+}
+
 function estimateBase64Bytes(base64: string): number {
   const clean = base64.replace(/\s+/g, '');
   const padding = clean.endsWith('==') ? 2 : clean.endsWith('=') ? 1 : 0;
@@ -143,6 +159,17 @@ function estimateBase64Bytes(base64: string): number {
 function toSafeNumber(val: unknown): number {
   const n = typeof val === 'number' ? val : Number(val);
   return Number.isFinite(n) ? Math.round((n + Number.EPSILON) * 100) / 100 : 0;
+}
+
+function normalizeCurrency(raw: unknown): string {
+  const val = String(raw ?? '').trim().toUpperCase();
+  if (!val) return 'USD';
+  if (val === 'C$' || val === 'CORDOBAS' || val === 'CÓRDOBAS') return 'NIO';
+  if (val === '₡' || val === 'COLONES') return 'CRC';
+  if (val === 'Q' || val === 'QUETZALES') return 'GTQ';
+  if (val === 'L' || val === 'L.' || val === 'LEMPIRAS') return 'HNL';
+  if (val === 'B/.' || val === 'US$' || val === '$') return 'USD';
+  return val.slice(0, 5);
 }
 
 function normalizeExtraction(raw: Record<string, unknown>) {
@@ -165,7 +192,7 @@ function normalizeExtraction(raw: Record<string, unknown>) {
     numero_factura: String(raw.numero_factura ?? '').trim(),
     id_fiscal_proveedor: String(raw.id_fiscal_proveedor ?? '').trim(),
     proveedor: String(raw.proveedor ?? '').trim(),
-    moneda: String(raw.moneda ?? 'USD').trim().toUpperCase().slice(0, 5) || 'USD',
+    moneda: normalizeCurrency(raw.moneda),
     subtotal_gravado: toSafeNumber(raw.subtotal_gravado),
     subtotal_exento: toSafeNumber(raw.subtotal_exento),
     impuesto: toSafeNumber(raw.impuesto),
@@ -194,6 +221,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('X-RateLimit-Remaining', String(rate.remaining));
   if (!rate.allowed) {
     return res.status(429).json({
+      code: 'DAILY_LIMIT',
       error:
         'Has alcanzado el límite diario gratuito de 5 facturas desde esta conexión. Intenta nuevamente mañana.',
     });
@@ -262,27 +290,75 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             mime_type: mimeType as 'image/jpeg' | 'image/png' | 'image/webp',
           };
 
-    // store: false garantiza Cero Almacenamiento también del lado de la API
-    const interaction = await ai.interactions.create({
-      model: GEMINI_MODEL,
-      store: false,
-      system_instruction: instruccionSistema,
-      input: [
-        {
+    // En Interactions API v1 (@google/genai >= 3.x), input recibe pasos tipados (user_input -> content[])
+    const crearInteraccion = (model: string) =>
+      ai.interactions.create({
+        model,
+        store: false, // Garantiza Cero Almacenamiento también del lado de la API
+        system_instruction: instruccionSistema,
+        input: [
+          {
+            type: 'user_input',
+            content: [
+              {
+                type: 'text',
+                text: 'Extrae los datos contables de esta factura de compra siguiendo estrictamente el esquema JSON solicitado.',
+              },
+              mediaPart,
+            ],
+          },
+        ],
+        response_format: {
           type: 'text',
-          text: 'Extrae los datos contables de esta factura de compra siguiendo estrictamente el esquema JSON solicitado.',
+          mime_type: 'application/json',
+          schema: FACTURA_JSON_SCHEMA,
         },
-        mediaPart,
-      ],
-      response_format: {
-        type: 'text',
-        mime_type: 'application/json',
-        schema: FACTURA_JSON_SCHEMA,
-      },
+      });
+
+    // Ordenar modelos poniendo primero los que no están en cooldown por 429/503 reciente
+    const ahora = Date.now();
+    const modelosOrdenados = [...GEMINI_MODELS].sort((a, b) => {
+      const aEnfriando = (modelCooldownUntil.get(a) ?? 0) > ahora ? 1 : 0;
+      const bEnfriando = (modelCooldownUntil.get(b) ?? 0) > ahora ? 1 : 0;
+      return aEnfriando - bEnfriando;
     });
+
+    let interaction;
+    let ultimoError: unknown = null;
+
+    for (const model of modelosOrdenados) {
+      try {
+        interaction = await crearInteraccion(model);
+        ultimoError = null;
+        break;
+      } catch (modelErr: unknown) {
+        ultimoError = modelErr;
+        const msg = modelErr instanceof Error ? modelErr.message : '';
+        const esRecuperable =
+          msg.includes('503') ||
+          msg.includes('high demand') ||
+          msg.includes('UNAVAILABLE') ||
+          msg.includes('429') ||
+          msg.toLowerCase().includes('quota');
+
+        if (esRecuperable) {
+          modelCooldownUntil.set(model, Date.now() + MODEL_COOLDOWN_MS);
+          console.warn(
+            `[api/leer-factura] ${model} temporalmente saturado (429/503); probando siguiente modelo.`
+          );
+          continue;
+        }
+        throw modelErr;
+      }
+    }
+
+    if (!interaction) {
+      throw ultimoError ?? new Error('Todos los modelos de Gemini están temporalmente ocupados.');
+    }
 
     const outputText = interaction.output_text;
     if (!outputText) {
+      refundRateLimit(ip);
       return res.status(502).json({
         error: 'El modelo no devolvió contenido legible para esta factura. Intenta con una foto más nítida.',
       });
@@ -292,6 +368,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       parsed = JSON.parse(outputText) as Record<string, unknown>;
     } catch {
+      refundRateLimit(ip);
       return res.status(502).json({
         error: 'La respuesta del extractor no tuvo formato JSON válido. Intenta de nuevo.',
       });
@@ -300,6 +377,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const factura = normalizeExtraction(parsed);
     return res.status(200).json({ factura });
   } catch (err: unknown) {
+    refundRateLimit(ip);
     console.error('[api/leer-factura] Error llamando a Gemini:', err);
     const message = err instanceof Error ? err.message : '';
     if (message.includes('API key') || message.includes('401') || message.includes('403')) {
@@ -309,7 +387,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (message.includes('429') || message.toLowerCase().includes('quota')) {
       return res.status(429).json({
+        code: 'GEMINI_RATE_LIMIT',
         error: 'Se alcanzó temporalmente el límite de solicitudes de la API de Gemini. Espera unos segundos e intenta de nuevo.',
+      });
+    }
+    if (message.includes('503') || message.includes('high demand') || message.includes('UNAVAILABLE')) {
+      return res.status(503).json({
+        code: 'GEMINI_UNAVAILABLE',
+        error: 'El servicio de IA tiene alta demanda en este momento. Espera unos segundos e intenta de nuevo.',
       });
     }
     return res.status(500).json({
