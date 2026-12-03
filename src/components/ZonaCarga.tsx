@@ -10,7 +10,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import type { ItemColaCarga } from '../types/factura';
-import { obtenerUrlWhatsAppMovil } from '../config/contacto';
+import { obtenerUrlWhatsAppConMensaje, obtenerUrlWhatsAppMovil } from '../config/contacto';
 import { analytics } from '../lib/analytics';
 
 interface ZonaCargaProps {
@@ -156,6 +156,23 @@ export function ZonaCarga({
               Probar con ejemplo
             </button>
           </div>
+
+          <p className="mt-1 max-w-lg text-[11px] leading-relaxed text-slate-500">
+            1 factura por archivo (puedes subir varios PDFs o fotos a la vez). ¿Necesitas dividir un
+            PDF con muchas facturas juntas o columnas a la medida de tu sistema contable?{' '}
+            <a
+              href={obtenerUrlWhatsAppConMensaje(
+                'Hola, me interesa Facturas a Excel con soporte para PDFs con varias facturas juntas o columnas personalizadas para mi sistema contable.'
+              )}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => analytics.contactoClic('whatsapp_movil')}
+              className="font-medium text-emerald-400 underline decoration-emerald-500/40 underline-offset-2 transition hover:text-emerald-300"
+            >
+              Contáctanos por WhatsApp
+            </a>
+            .
+          </p>
         </div>
       </div>
 

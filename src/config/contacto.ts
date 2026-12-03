@@ -3,7 +3,7 @@
  * Define VITE_WHATSAPP_NUMBER en .env / Vercel (formato internacional sin +, ej: 50588888888).
  */
 
-const NUMERO_POR_DEFECTO = '50588888888';
+const NUMERO_POR_DEFECTO = '50586443987';
 
 export const CONTACTO_CONFIG = {
   whatsappNumero: (import.meta.env.VITE_WHATSAPP_NUMBER || NUMERO_POR_DEFECTO).replace(
