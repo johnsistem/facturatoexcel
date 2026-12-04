@@ -35,6 +35,7 @@ import { VisorDocumento } from './components/VisorDocumento';
 import { BarraResumenExport } from './components/BarraResumenExport';
 import { TarjetaFeedback } from './components/TarjetaFeedback';
 import { ContactoDespacho } from './components/ContactoDespacho';
+import { ModalVideoDemo } from './components/ModalVideoDemo';
 
 export default function App() {
   const [perfilCodigo, setPerfilCodigo] = useState<CodigoPerfilFiscal>('AUTO');
@@ -50,6 +51,7 @@ export default function App() {
   const [verificandoPin, setVerificandoPin] = useState(false);
   const [mensajeGlobal, setMensajeGlobal] = useState<string | null>(null);
   const [mostrarFeedback, setMostrarFeedback] = useState(false);
+  const [mostrarVideoDemo, setMostrarVideoDemo] = useState(false);
 
   const tieneAccesoDespacho = accessPin.trim().length > 0;
 
@@ -469,6 +471,10 @@ export default function App() {
           cola={cola}
           onArchivosSeleccionados={procesarArchivos}
           onCargarDemo={handleCargarDemo}
+          onAbrirVideo={() => {
+            analytics.videoDemoClic();
+            setMostrarVideoDemo(true);
+          }}
         />
 
         {/* Vista de revisión en pantalla partida (Desktop) */}
@@ -534,6 +540,12 @@ export default function App() {
 
       {/* Banner discreto para despachos contables (WhatsApp móvil / WhatsApp Web + QR en PC) */}
       <ContactoDespacho />
+
+      {/* Modal con video demo de YouTube */}
+      <ModalVideoDemo
+        abierto={mostrarVideoDemo}
+        onCerrar={() => setMostrarVideoDemo(false)}
+      />
 
       {/* Modal de código de acceso para despachos */}
       {mostrarModalPin && (

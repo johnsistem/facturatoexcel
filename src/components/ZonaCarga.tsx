@@ -7,6 +7,7 @@ import {
   AlertCircle,
   Loader2,
   MessageCircle,
+  PlayCircle,
   Sparkles,
 } from 'lucide-react';
 import type { ItemColaCarga } from '../types/factura';
@@ -21,6 +22,7 @@ interface ZonaCargaProps {
   cola: ItemColaCarga[];
   onArchivosSeleccionados: (files: File[]) => void;
   onCargarDemo: () => void;
+  onAbrirVideo: () => void;
 }
 
 export function ZonaCarga({
@@ -31,6 +33,7 @@ export function ZonaCarga({
   cola,
   onArchivosSeleccionados,
   onCargarDemo,
+  onAbrirVideo,
 }: ZonaCargaProps) {
   const [arrastrando, setArrastrando] = useState(false);
   const inputArchivosRef = useRef<HTMLInputElement>(null);
@@ -178,6 +181,16 @@ export function ZonaCarga({
             >
               <Sparkles className="h-3.5 w-3.5 text-amber-600" />
               Probar con ejemplo
+            </button>
+
+            <button
+              type="button"
+              onClick={onAbrirVideo}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[#E5E2DC] bg-white px-3 py-2 text-xs font-medium text-[#166534] transition hover:border-[#166534]/40 hover:bg-[#DCFCE7]/40"
+              title="Mira en menos de 1 minuto cómo convierte facturas a Excel"
+            >
+              <PlayCircle className="h-3.5 w-3.5 text-[#166534]" />
+              Ver video demo
             </button>
           </div>
 

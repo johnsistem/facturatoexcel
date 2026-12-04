@@ -27,6 +27,10 @@ export type EventoTelemetria =
   | {
       nombre: 'feedback_usuario';
       params: { voto: 'si' | 'casi' | 'no' };
+    }
+  | {
+      nombre: 'video_demo_clic';
+      params?: Record<string, never>;
     };
 
 declare global {
@@ -107,5 +111,8 @@ export const analytics = {
   },
   feedbackUsuario(voto: 'si' | 'casi' | 'no') {
     trackEvent({ nombre: 'feedback_usuario', params: { voto } });
+  },
+  videoDemoClic() {
+    trackEvent({ nombre: 'video_demo_clic' });
   },
 };
