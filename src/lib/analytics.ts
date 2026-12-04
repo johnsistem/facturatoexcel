@@ -43,8 +43,26 @@ declare global {
   }
 }
 
+const NO_TRACK_KEY = 'facturas_no_track';
+
+export function debeIgnorarAnalytics(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const param = params.get('no_track');
+    if (param === '1') {
+      window.localStorage.setItem(NO_TRACK_KEY, '1');
+    } else if (param === '0') {
+      window.localStorage.removeItem(NO_TRACK_KEY);
+    }
+    return window.localStorage.getItem(NO_TRACK_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
 export function trackEvent(evento: EventoTelemetria): void {
-  if (typeof window === 'undefined') return;
+  if (typeof window === 'undefined' || debeIgnorarAnalytics()) return;
 
   const data = evento.params ? { ...evento.params } : undefined;
 
