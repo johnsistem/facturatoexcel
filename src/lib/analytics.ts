@@ -68,13 +68,8 @@ export function trackEvent(evento: EventoTelemetria): void {
   const data = evento.params ? { ...evento.params } : undefined;
 
   try {
-    // Google Tag Manager (dataLayer) + Google Analytics 4 (gtag.js)
-    if (Array.isArray(window.dataLayer)) {
-      window.dataLayer.push({
-        event: evento.nombre,
-        ...(data ?? {}),
-      });
-    } else if (typeof window.gtag === 'function') {
+    // Google Analytics 4 (gtag.js)
+    if (typeof window.gtag === 'function') {
       window.gtag('event', evento.nombre, data);
     }
 

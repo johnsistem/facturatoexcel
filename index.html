@@ -14,7 +14,7 @@
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <!-- Google Tag Manager (se omite si el navegador tiene ?no_track=1 activo) -->
+    <!-- Google Analytics 4 (se omite si el navegador tiene ?no_track=1 activo) -->
     <script>
       (function () {
         try {
@@ -24,16 +24,17 @@
           if (localStorage.getItem('facturas_no_track') === '1') return;
         } catch (e) {}
 
+        var s = document.createElement('script');
+        s.async = true;
+        s.src = 'https://www.googletagmanager.com/gtag/js?id=G-J5CENMY32R';
+        document.head.appendChild(s);
+
         window.dataLayer = window.dataLayer || [];
         window.gtag = function () {
           window.dataLayer.push(arguments);
         };
         window.gtag('js', new Date());
-        window.dataLayer.push({ 'gtm.start': new Date().getTime(), event: 'gtm.js' });
-        var s = document.createElement('script');
-        s.async = true;
-        s.src = 'https://www.googletagmanager.com/gtm.js?id=GTM-PJSSTMN9';
-        document.head.appendChild(s);
+        window.gtag('config', 'G-J5CENMY32R');
       })();
     </script>
   </head>
